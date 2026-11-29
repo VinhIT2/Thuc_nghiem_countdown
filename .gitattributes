@@ -8,3 +8,4 @@
 *.py    text eol=lf
 *.txt   -text
 *.bin   -text
+*.safetensors -text

@@ -10,7 +10,6 @@ from pathlib import Path
 from collections import Counter, defaultdict
 
 ROOT = Path(__file__).resolve().parent.parent
-LOGS = ROOT / "logs"
 OUT = ROOT / "notes" / "vinh-error-analysis-v2-001.md"
 
 CONFIGS = [
@@ -153,8 +152,8 @@ def main():
 
     lines += [
         "",
-        "Ý nghĩa: đây là bằng chứng *reward/formal-template hacking* — model học khuôn",
-        "củ reference (4 số, depth 2) thay vì luật của trò chơi (dùng mỗi số đúng một lần).",
+        "Ý nghĩa: đây là bằng chứng *template overfitting* — model học khuôn",
+        "của reference (4 số, depth 2) thay vì luật của trò chơi (dùng mỗi số đúng một lần).",
         "",
         "### 3. GRPO không sửa được pattern sai",
         "",

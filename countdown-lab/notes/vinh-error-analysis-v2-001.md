@@ -39,8 +39,8 @@ Model luôn viết biểu thức 4 số, bỏ qua số thứ 5. Hình dạng ph�
 |---|---:|
 | leaves=4 paren=3 | 60 |
 
-Ý nghĩa: đây là bằng chứng *reward/formal-template hacking* — model học khuôn
-củ reference (4 số, depth 2) thay vì luật của trò chơi (dùng mỗi số đúng một lần).
+Ý nghĩa: đây là bằng chứng *template overfitting* — model học khuôn
+của reference (4 số, depth 2) thay vì luật của trò chơi (dùng mỗi số đúng một lần).
 
 ### 3. GRPO không sửa được pattern sai
 

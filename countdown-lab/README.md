@@ -48,7 +48,7 @@ Ghi chú Windows: model cache mặc định tải về `C:`. Đặt `HF_HOME` v�
 ## Bước 1 — CPU trước, GPU sau
 
 ```bash
-.venv/Scripts/python.exe -m pytest -q                 # 45 passed
+.venv/Scripts/python.exe -m pytest -q                 # 68 passed
 ```
 
 Đừng cài stack ML trước khi lệnh này xanh: parser/verifier sai thì reward sai, và khi
@@ -179,7 +179,7 @@ Năm điều rút ra:
 | `ood-fraction` | 60 | 0.967 | 0.033 | 0.52 (không khác) |
 | `ood-depth` | 60 | 0.967 | 0.050 | 0.52 (không khác) |
 
-Khoảng cách ngoài phân phối **chỉ tồn tại trên một trục: số lượng số**. Trên 60/60 đề 5 số,
+Khoảng cách rõ nhất chỉ xuất hiện ở tập `ood-arity`. Trên 60/60 đề 5 số,
 model luôn viết đúng 4 hằng số theo khuôn `((a op b) op (c op d))` và bỏ rơi số còn lại
 (`error_code = NUMBERS` 60/60) — tức nó học *khuôn hình thức* của reference, không học
 *luật* của trò chơi. Chi tiết và hệ quả ở `notes/vinh-eval-ood-v2-001.md`.
