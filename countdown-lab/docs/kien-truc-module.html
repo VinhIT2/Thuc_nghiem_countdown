@@ -1,0 +1,1035 @@
+<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>Kien truc module - Countdown RLVR lab</title><style>
+@page { size: A4; margin: 16mm 14mm; }
+body { font-family: "Segoe UI", Tahoma, sans-serif; font-size: 10pt; line-height: 1.45; color: #1a1a1a; }
+h1 { font-size: 17pt; border-bottom: 2px solid #2b5797; padding-bottom: 4px;
+     page-break-before: always; margin-top: 0; color: #1f3864; }
+h1:first-of-type { page-break-before: avoid; }
+h2 { font-size: 13pt; color: #2b5797; margin-top: 20px; page-break-after: avoid; }
+h3 { font-size: 11pt; color: #333; page-break-after: avoid; }
+p, li { text-align: justify; }
+code { font-family: Consolas, monospace; font-size: 8.6pt; background: #f2f4f8; padding: 0 2px; }
+pre { background: #f6f7f9; border-left: 3px solid #c9d3e4; padding: 7px 9px;
+      white-space: pre-wrap; word-break: break-word; page-break-inside: avoid; }
+pre code { background: none; font-size: 8.4pt; }
+table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 8.8pt; }
+th { background: #eaeff7; text-align: left; }
+th, td { border: 1px solid #b9c2d0; padding: 4px 6px; vertical-align: top; }
+tr { page-break-inside: avoid; }
+blockquote { border-left: 3px solid #e0a800; background: #fffbea; margin: 10px 0;
+             padding: 6px 10px; }
+a { color: inherit; text-decoration: none; }
+</style></head><body><h1 id="kien-truc-module-countdown-rlvr-lab">Kiến trúc module — Countdown RLVR lab</h1>
+<p><strong>Tài liệu đọc lại cho người mới / người kiểm định sản phẩm</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Repo</td>
+<td><code>github.com/VinhIT2/Thuc_nghiem_countdown</code></td>
+</tr>
+<tr>
+<td>Commit làm tài liệu này</td>
+<td><code>8691169</code></td>
+</tr>
+<tr>
+<td>Phạm vi</td>
+<td><code>countdown-lab/</code> — 13 module Python, 818 dòng, 45 unit test</td>
+</tr>
+<tr>
+<td>Ngày đối chiếu số liệu</td>
+<td>2026-11-28</td>
+</tr>
+<tr>
+<td>Mô hình</td>
+<td><code>Qwen/Qwen2.5-0.5B-Instruct</code>, revision <code>7ae557604adf67be50417f59c2c2f167def9a775</code></td>
+</tr>
+<tr>
+<td>Máy đo</td>
+<td>RTX 3050 4 GB, cap 35 W, Python 3.13.12</td>
+</tr>
+</tbody>
+</table>
+<h2 id="muc-luc">Mục lục</h2>
+<div class="toc">
+<ul>
+<li><a href="#kien-truc-module-countdown-rlvr-lab">Kiến trúc module — Countdown RLVR lab</a><ul>
+<li><a href="#muc-luc">Mục lục</a></li>
+<li><a href="#cach-oc">Cách đọc</a></li>
+</ul>
+</li>
+<li><a href="#phan-a-toan-canh">PHẦN A — TOÀN CẢNH</a><ul>
+<li><a href="#a1-sau-tang-va-chieu-phu-thuoc">A.1. Sáu tầng và chiều phụ thuộc</a></li>
+<li><a href="#a2-mo-hinh-va-phan-uoc-huan-luyen">A.2. Mô hình và phần được huấn luyện</a></li>
+<li><a href="#a3-project-nay-a-lam-uoc-gi-so-lieu-a-ong-bang-validation-40-e">A.3. Project này đã làm được gì (số liệu đã đóng băng, validation 40 đề)</a></li>
+</ul>
+</li>
+<li><a href="#phan-b-tung-module">PHẦN B — TỪNG MODULE</a><ul>
+<li><a href="#b1-ba-file-__init__py-0-dong">B.1. Ba file __init__.py (0 dòng)</a></li>
+<li><a href="#b2-srcparserpy-42-dong-van-ban-tho-cay-hoac-tu-choi">B.2. src/parser.py (42 dòng) — văn bản thô → cây, hoặc từ chối</a></li>
+<li><a href="#b3-srcverifierpy-53-dong-cham-bang-so-hoc-chinh-xac">B.3. src/verifier.py (53 dòng) — chấm bằng số học chính xác</a></li>
+<li><a href="#b4-srcrewardpy-6-dong-cho-duy-nhat-co-the-gian-lan">B.4. src/reward.py (6 dòng) — chỗ duy nhất có thể gian lận</a></li>
+<li><a href="#b5-srcpromptspy-15-dong-spec-viet-bang-loi-code-thi-hanh-bang-cong">B.5. src/prompts.py (15 dòng) — spec viết bằng lời, code thi hành bằng cổng</a></li>
+<li><a href="#b6-srcgeneratorpy-169-dong-e-en-tu-au-va-khong-the-bi-sua">B.6. src/generator.py (169 dòng) — đề đến từ đâu và không thể bị sửa</a><ul>
+<li><a href="#nhom-ham-danh-tinh-13-32">Nhóm hàm danh tính (:13-32)</a></li>
+<li><a href="#nhom-ham-hinh-hoc-34-92">Nhóm hàm hình học (:34-92)</a></li>
+<li><a href="#day-chuyen-san-xuat-94-159">Dây chuyền sản xuất (:94-159)</a></li>
+</ul>
+</li>
+<li><a href="#b7-srcbaselinepy-91-dong-sinh-mau-cham-ghi-log-ma-eval-kiem-lai-uoc">B.7. src/baseline.py (91 dòng) — sinh mẫu + chấm + ghi log mà eval kiểm lại được</a><ul>
+<li><a href="#select-11-21-11-dong-chua-ca-b2-va-b3">select() (:11-21) — 11 dòng chứa cả B2 và B3</a></li>
+<li><a href="#main-23-90-cong-truoc-roi-moi-cham-torch">main() (:23-90) — cổng trước, rồi mới chạm torch</a></li>
+</ul>
+</li>
+<li><a href="#b8-srcevalpy-81-dong-uoc-luong-ci-va-tu-choi-du-lieu-ban">B.8. src/eval.py (81 dòng) — ước lượng, CI, và từ chối dữ liệu bẩn</a></li>
+<li><a href="#b9-srctraining_commonpy-71-dong-cong-chung-cho-moi-lan-train">B.9. src/training_common.py (71 dòng) — cổng chung cho mọi lần train</a></li>
+<li><a href="#b10-srcsfttrainpy-60-dong-day-khuon-chi-hoc-phan-uoc-phep-hoc">B.10. src/sft/train.py (60 dòng) — dạy khuôn, chỉ học phần được phép học</a><ul>
+<li><a href="#encode_rows-25-40-trai-tim-cua-module">encode_rows() (:25-40) — trái tim của module</a></li>
+</ul>
+</li>
+<li><a href="#b11-srcgrpotrainpy-99-dong-khuech-ai-cai-model-a-tinh-co-lam-uoc">B.11. src/grpo/train.py (99 dòng) — khuếch đại cái model đã tình cờ làm được</a></li>
+<li><a href="#b12-tests-115-dong-45-test-026-s-cpu-thuan">B.12. tests/ (115 dòng, 45 test, 0.26 s, CPU thuần)</a></li>
+<li><a href="#b13-unpackpy-16-dong-countdown-code-bundlejson">B.13. unpack.py (16 dòng) + countdown-code-bundle.json</a></li>
+</ul>
+</li>
+<li><a href="#phan-c-bang-tra-nhanh">PHẦN C — BẢNG TRA NHANH</a><ul>
+<li><a href="#c1-moi-module-khong-bao-gio-uoc-lam-gi">C.1. Mỗi module "không bao giờ được làm gì"</a></li>
+<li><a href="#c2-luong-end-to-end-6-lenh">C.2. Luồng end-to-end — 6 lệnh</a></li>
+<li><a href="#c3-bon-cua-kiem-inh-tu-ong-khong-can-oc-code">C.3. Bốn cửa kiểm định tự động (không cần đọc code)</a></li>
+<li><a href="#c4-ba-bai-hoc-phuong-phap-eu-mua-bang-that-bai-that">C.4. Ba bài học phương pháp (đều mua bằng thất bại thật)</a></li>
+<li><a href="#c5-viec-con-lai-theo-rubric-cua-thay">C.5. Việc còn lại theo rubric của thầy</a></li>
+</ul>
+</li>
+</ul>
+</div>
+<h2 id="cach-oc">Cách đọc</h2>
+<ul>
+<li><strong>Phần A</strong> trả lời "project này là gì, có gì, làm được gì". Đọc 10 phút.</li>
+<li><strong>Phần B</strong> đi từng module theo thứ tự module dưới <em>nuôi</em> module trên. Đây là phần chính.</li>
+<li><strong>Phần C</strong> là bảng tra nhanh + lệnh tự kiểm chứng + việc còn lại.</li>
+</ul>
+<p>Mọi dòng có dạng <code>src/parser.py:27</code> là <strong>số dòng thật</strong> trong mã nguồn, mở file ra đối chiếu được ngay.</p>
+<hr />
+<h1 id="phan-a-toan-canh">PHẦN A — TOÀN CẢNH</h1>
+<h2 id="a1-sau-tang-va-chieu-phu-thuoc">A.1. Sáu tầng và chiều phụ thuộc</h2>
+<pre><code>TẦNG 6  notes/ configs/ logs/            bằng chứng: mỗi kết luận truy ngược được về lệnh + hash
+TẦNG 5  src/sft/ src/grpo/ training_common   thay đổi trọng số (LoRA)
+TẦNG 4  src/eval.py                      ước lượng: pass@k, CI bootstrap, từ chối dữ liệu bẩn
+TẦNG 3  src/baseline.py src/prompts.py   sinh văn bản: B0 B1 B2 B3
+TẦNG 2  src/generator.py data*/          đề bài + split + manifest chống leakage
+TẦNG 1  src/parser.py src/verifier.py src/reward.py     LUẬT CHƠI — đúng/sai do code quyết
+TẦNG 0  .venv + requirements + hardware  môi trường tái lập được
+</code></pre>
+<p>Chiều phụ thuộc chỉ đi một chiều: tầng trên gọi tầng dưới, không bao giờ ngược lại. Vì vậy <strong>toàn bộ tầng 1–2–4 chạy được trên CPU không cần torch</strong> (<code>requirements-core.txt</code> chỉ có 1 dòng <code>pytest==8.3.5</code>), và đây là chủ ý thiết kế: kiểm định được "luật chấm" trước khi chạm GPU.</p>
+<h2 id="a2-mo-hinh-va-phan-uoc-huan-luyen">A.2. Mô hình và phần được huấn luyện</h2>
+<pre><code>Qwen2.5-0.5B-Instruct   494,573,440 tham số — ĐÓNG BĂNG 100%
+└── LoRA adapter (phần DUY NHẤT đổi)
+    r=8, alpha=16, dropout=0.05, bias=&quot;none&quot;
+    target_modules: q_proj, v_proj   (chỉ 2/7 loại tuyến tính)
+    24 layer · hidden 896 · 14 head × 64 · 2 KV-head
+    ⇒ 540,672 tham số huấn luyện = 0.109% toàn mô hình
+</code></pre>
+<p>Nghĩa vụ kiểm toán: "training" ở đây = học ~0.54 M tham số cộng thêm vào Q và V. Adapter chỉ <strong>2.1 MB</strong>. Vì base đóng băng, mọi so sánh B0↔B5 là cùng một nền, và <code>baseline.py:35</code> bắt pin SHA-40-ký-tự của base để không ai so sánh hai phiên bản model khác nhau.</p>
+<h2 id="a3-project-nay-a-lam-uoc-gi-so-lieu-a-ong-bang-validation-40-e">A.3. Project này đã làm được gì (số liệu đã đóng băng, validation 40 đề)</h2>
+<table>
+<thead>
+<tr>
+<th>Mã</th>
+<th>Cấu hình</th>
+<th>valid</th>
+<th>pfail</th>
+<th>pass@1</th>
+<th>CI 95%</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>B0</td>
+<td>model gốc, direct, 1 mẫu greedy</td>
+<td>0.000</td>
+<td>1.000</td>
+<td>0.000</td>
+<td>[0, 0]</td>
+</tr>
+<tr>
+<td>B1</td>
+<td>model gốc, few-shot, 1 mẫu</td>
+<td>0.425</td>
+<td>—</td>
+<td>0.025</td>
+<td>—</td>
+</tr>
+<tr>
+<td>POOL</td>
+<td>model gốc, few-shot, N=4</td>
+<td>0.419</td>
+<td>—</td>
+<td>pass@4 = <strong>0.000</strong> (cả 2 seed)</td>
+<td>—</td>
+</tr>
+<tr>
+<td>B2</td>
+<td>pool N=4, majority vote</td>
+<td>0.900</td>
+<td>—</td>
+<td>0.050</td>
+<td>—</td>
+</tr>
+<tr>
+<td>B3</td>
+<td>pool N=4, verifier chọn</td>
+<td>0.900</td>
+<td>—</td>
+<td><strong>0.000</strong></td>
+<td>—</td>
+</tr>
+<tr>
+<td><strong>B4</strong></td>
+<td><strong>SFT-LoRA 80 bước / 320 đề, greedy</strong></td>
+<td><strong>0.975</strong></td>
+<td><strong>0.000</strong></td>
+<td><strong>0.175</strong></td>
+<td>[0.075, 0.300]</td>
+</tr>
+<tr>
+<td>B5</td>
+<td>GRPO binary 80 bước, greedy</td>
+<td>0.975</td>
+<td>0.000</td>
+<td>0.175</td>
+<td>[0.075, 0.300]</td>
+</tr>
+<tr>
+<td>B5'</td>
+<td>GRPO binary <strong>240 bước</strong></td>
+<td>0.975</td>
+<td>0.000</td>
+<td><strong>0.100</strong> ↓</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p>Bốn kết luận đã có bằng chứng:</p>
+<ol>
+<li><strong>Mua thêm mẫu không cứu được model chưa biết khuôn.</strong> B3 = 0.000 trên cả hai seed ⇒ hết đường ở tầng inference, đó là lý do RLVR có lý do tồn tại.</li>
+<li><strong>Số bước mua định dạng; dữ liệu mua độ chính xác.</strong> Control 96 đề vs 320 đề, <em>cùng</em> 80 bước: <code>valid</code> bằng nhau chính xác 0.975, <code>pass@1</code> 0.075 vs 0.175 (Fisher p ≈ 0.36 — bằng chứng hướng).</li>
+<li><strong><code>eval_loss</code> không chọn được checkpoint.</strong> Hai control lệch loss 0.004 nhưng lệch số đề giải được 2.3 lần. Rule của thầy: <em>final-adapter không tự động là model tốt nhất</em>.</li>
+<li><strong>Nút thắt RLVR là mật độ tín hiệu, không phải compute.</strong> <code>group_variance_rate = 0.175</code> ⇒ 82% bước không có gradient; chạy gấp 3 bước thì accuracy <strong>giảm</strong> và KL còn ổn định hơn ⇒ không sụp vì drift mà vì đi lang thang.</li>
+</ol>
+<p>Chi phí thật: SFT 1 epoch <strong>176 s</strong>, peak allocated <strong>1.23 GB</strong>; GRPO 80 bước ~220 s, 1.15 GB. Không OOM trên 4 GB.</p>
+<hr />
+<h1 id="phan-b-tung-module">PHẦN B — TỪNG MODULE</h1>
+<h2 id="b1-ba-file-__init__py-0-dong">B.1. Ba file <code>__init__.py</code> (0 dòng)</h2>
+<p>Rỗng, chỉ để <code>src/</code>, <code>src/sft/</code>, <code>src/grpo/</code> thành Python package, nhờ vậy import tương đối (<code>from .parser import</code>) và <code>python -m src.baseline</code> hoạt động.</p>
+<blockquote>
+<p><strong>Bẫy người mới:</strong> phải chạy từ <code>countdown-lab/</code> với <code>python -m src.xxx</code>. Lệnh <code>python src/baseline.py</code> chết vì <code>attempted relative import</code>. (Riêng <code>grpo/train.py</code> dùng import tuyệt đối <code>from src...</code> — hai trainer viết ở hai thời điểm.)</p>
+</blockquote>
+<h2 id="b2-srcparserpy-42-dong-van-ban-tho-cay-hoac-tu-choi">B.2. <code>src/parser.py</code> (42 dòng) — văn bản thô → cây, hoặc từ chối</h2>
+<pre><code class="language-python">VERSION = &quot;parser-v1&quot;
+MAX_OUTPUT, MAX_EXPR, MAX_NODES = 8192, 512, 128          # :5
+ALLOWED = {Expression, BinOp, UnaryOp, Constant, Add, Sub, Mult, Div, USub}   # :6-7
+</code></pre>
+<p><strong>Điểm hay nhất: class <code>ParseError</code> (<code>:9-14</code>) mang theo hai cờ, không chỉ mã lỗi.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Mã</th>
+<th><code>parse_ok</code></th>
+<th><code>operators_ok</code></th>
+<th>Nghĩa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>OUTPUT_LIMIT MARKER_COUNT FINAL_LINE EXPR_LIMIT TOKEN LITERAL_LIMIT SYNTAX</code></td>
+<td><strong>False</strong></td>
+<td>False</td>
+<td>không đọc ra biểu thức nào</td>
+</tr>
+<tr>
+<td><code>NODE_LIMIT OPERATOR LITERAL</code></td>
+<td><strong>True</strong></td>
+<td><strong>False</strong></td>
+<td>đọc được, nhưng bên trong có thứ cấm</td>
+</tr>
+</tbody>
+</table>
+<p>Vì sao phải tách? <code>eval.py:59</code> tính <code>parse_failure_rate</code> chỉ đếm <code>not parse_ok</code>. Gộp <code>OPERATOR</code> vào sẽ đổ lỗi "model không biết viết format" cho một model viết đúng format nhưng dùng <code>//</code>. Trong pilot GRPO, <code>parse_failure_rate 0.250</code> gồm 3 lỗi <strong>TOKEN</strong> — con số đó chỉ có nghĩa nhờ hai cờ này.</p>
+<p><strong>Chín cổng, theo đúng thứ tự đánh giá:</strong></p>
+<pre><code>:17  len(text) &gt; 8192 hoặc không phải str ......... OUTPUT_LIMIT
+:19  text.count(&quot;FINAL:&quot;) != 1 ................... MARKER_COUNT
+:21  expr = text.split(&quot;FINAL:&quot;,1)[1].strip(&quot; \t\r\n&quot;)
+:22  expr rỗng, hoặc còn \n / \r ................. FINAL_LINE
+:24  len(expr) &gt; 512 ............................. EXPR_LIMIT
+:27  re.fullmatch(r&quot;[0-9+*/() \t\-]+&quot;) ........... TOKEN
+:29  có số &gt; 6 chữ số ............................ LITERAL_LIMIT
+:31  ast.parse(mode=&quot;eval&quot;) ...................... SYNTAX
+:36  số node &gt; 128 ............................... NODE_LIMIT   (parse_ok=True)
+:38  node không thuộc ALLOWED .................... OPERATOR     (parse_ok=True)
+:40  Constant không phải int ..................... LITERAL      (parse_ok=True)
+</code></pre>
+<p>Ba điều cần hiểu sâu:</p>
+<ol>
+<li><strong>Regex (<code>:27</code>) chạy trước AST, và đó là chỗ chặn chèn code.</strong> <code>sum([2,3,7,10])</code> chết ở <code>TOKEN</code> chứ không phải <code>OPERATOR</code>, vì <code>s u m [ ] ,</code> không thuộc bảng ký tự được phép. <code>__import__('os')</code> cũng vậy. Độc hại <strong>không bao giờ tới được</strong> <code>ast.parse</code> — đây là <em>fail-closed by alphabet</em>, đáng học hơn cả whitelist node.</li>
+<li><strong>Regex không chặn được toán tử, nên mới cần whitelist node.</strong> <code>//</code> gồm toàn ký tự hợp lệ, <code>ast.parse</code> chấp nhận → node <code>FloorDiv</code> → không thuộc <code>ALLOWED</code> → <code>OPERATOR</code>. <code>**</code> → <code>Pow</code>, cũng chết. Hai lớp bổ sung nhau: alphabet bắt <em>ngôn ngữ</em>, AST whitelist bắt <em>cấu trúc</em>.</li>
+<li><strong><code>split("FINAL:",1)[1]</code> nghĩa là phần reasoning phía trước được phép có.</strong> Test <code>" reasoning\nFINAL: \t(10-3)*7-2 \n"</code> cho <code>valid=True</code>. Nhưng <strong>chỉ một marker</strong>: model ghi <code>FINAL:</code> trong lúc suy luận rồi ghi đáp án thật ở cuối thì chết <code>MARKER_COUNT</code> dù đáp án đúng. Đây là cơ chế mất điểm thật.</li>
+</ol>
+<h2 id="b3-srcverifierpy-53-dong-cham-bang-so-hoc-chinh-xac">B.3. <code>src/verifier.py</code> (53 dòng) — chấm bằng số học chính xác</h2>
+<p>Hàm duy nhất <code>verify(text, numbers, target)</code> trả dict <strong>luôn đủ 8 khóa</strong> (<code>:9-11</code>), kể cả khi fail sớm ⇒ <code>eval.py</code> và <code>grpo/train.py</code> đọc khóa không bao giờ <code>KeyError</code> giữa run dài.</p>
+<pre><code>:12-15  kiểm tra ĐỀ BÀI ......................... BAD_PROBLEM
+        2 ≤ len(numbers) ≤ 6, type(x) is int, 1..999_999; target int 1..10^9
+:17-21  gọi parser .............................. sao chép parse_ok/operators_ok/error_code
+:23-26  Counter(used) != Counter(numbers) ....... NUMBERS
+:28-50  tính .................................... DIV_ZERO | VALUE_LIMIT
+:51-52  so đích ................................. valid=True, target_ok, error_code=None|WRONG_TARGET
+</code></pre>
+<ul>
+<li><strong><code>type(x) is not int</code> (<code>:13</code>) là so sánh identity, không phải <code>isinstance</code></strong> ⇒ từ chối <code>True</code> (vì <code>bool</code> là subclass của <code>int</code>) và từ chối <code>numpy.int64</code>. Test <code>verify("FINAL: 1+2",[True,2],3)</code> → <code>BAD_PROBLEM</code> chốt hành vi này. Ai nạp dataset bằng pandas sẽ chết ngay, và chết <em>rõ ràng</em>.</li>
+<li><strong><code>Counter</code> (<code>:24</code>) là toàn bộ "luật đếm số"</strong> — mỗi số dùng đúng một lần, kể cả số trùng. Chặn mánh <code>+0</code>: <code>(10-3)*7-2+0</code> → <code>NUMBERS</code>.</li>
+<li><strong><code>Fraction</code> (<code>:32</code>), không float.</strong> <code>(6/3)/(2/4) = 4</code> chính xác tuyệt đối. Tử/số mẫu vượt <code>2^128</code> (<code>:40</code>) → <code>VALUE_LIMIT</code>; <code>RecursionError</code> cũng gom vào đó.</li>
+<li><strong><code>valid</code> ≠ <code>target_ok</code> (<code>:51</code>).</strong> <code>valid=True, target_ok=False</code> = "đúng luật, sai đáp án" (<code>WRONG_TARGET</code>). Đây chính là trục tách <em>định dạng</em> khỏi <em>năng lực</em>; reward <code>shaped</code> trị giá 0.1 dựa trên <code>valid</code> đơn lẻ.</li>
+</ul>
+<p><strong>Vì sao tầng này quyết định cả project:</strong> <code>verify()</code> được gọi ở <strong>4 nơi</strong> — kiểm từng reference khi sinh data (<code>generator.py:29</code>), chấm từng output ngay khi sinh (<code>baseline.py:75</code>), <strong>chấm lại</strong> khi đo (<code>eval.py:35</code>), và làm reward lúc train (<code>grpo/train.py:68</code>). Một lỗi trong 53 dòng này làm mọi con số phía trên vô nghĩa. Đó là lý do nó là module được test kỹ nhất.</p>
+<h2 id="b4-srcrewardpy-6-dong-cho-duy-nhat-co-the-gian-lan">B.4. <code>src/reward.py</code> (6 dòng) — chỗ duy nhất có thể gian lận</h2>
+<pre><code class="language-python">def score(result, mode=&quot;binary&quot;):
+    if mode not in {&quot;binary&quot;,&quot;shaped&quot;}: raise ValueError(&quot;Unknown reward mode&quot;)
+    if result[&quot;valid&quot;] and result[&quot;target_ok&quot;]: return 1.0
+    return 0.1 if mode == &quot;shaped&quot; and result[&quot;valid&quot;] else 0.0
+</code></pre>
+<ol>
+<li>Là <strong>hàm thuần của dict verifier</strong> ⇒ nghiên cứu reward hacking <strong>không cần GPU</strong>. Đổi đúng 1 dòng config là có phép thử cô lập.</li>
+<li><code>0.1</code> là toàn bộ rủi ro: sau 80 bước GRPO, <code>binary</code> → <code>shaped</code> cho <code>reward_mean</code> 0.050 → <strong>0.136</strong> nhưng <code>solve_rate</code> <strong>0.050 → 0.050</strong>. Tách số học <code>0.050×1.0 + 0.875×0.1 = 0.1375 ≈ 0.136</code> ⇒ <strong>64% phần thưởng tăng thêm là tiền mua định dạng</strong>. Protocol cuối giữ <code>binary</code>.</li>
+<li>Hợp đồng bị khóa bằng test chạy cho <strong>cả 25 case</strong>: <code>score(r) == float(valid and correct)</code> và <code>score(r,"shaped") == (1.0 | .1 | 0)</code>.</li>
+</ol>
+<h2 id="b5-srcpromptspy-15-dong-spec-viet-bang-loi-code-thi-hanh-bang-cong">B.5. <code>src/prompts.py</code> (15 dòng) — spec viết bằng lời, code thi hành bằng cổng</h2>
+<pre><code>system: &quot;Use every supplied positive integer exactly once (including repeats).
+         Allowed: + - * /, parentheses, unary minus; exact rational arithmetic.
+         No other numbers, functions, or zero division. End with exactly one line
+         FINAL: expression. Do not write anything after it.&quot;
+user:   &quot;Numbers: [2, 3, 7, 10]; target: 47&quot;
+</code></pre>
+<p>Nguyên tắc: <strong>mọi mệnh đề trong prompt phải có một dòng code cưỡng chế.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Mệnh đề</th>
+<th>Nơi cưỡng chế</th>
+<th>Mã lỗi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>positive integer</td>
+<td><code>verifier.py:12-14</code></td>
+<td><code>BAD_PROBLEM</code></td>
+</tr>
+<tr>
+<td>exactly once (including repeats)</td>
+<td><code>verifier.py:24</code></td>
+<td><code>NUMBERS</code></td>
+</tr>
+<tr>
+<td>allowed operators</td>
+<td><code>parser.py:6-7</code></td>
+<td><code>OPERATOR</code></td>
+</tr>
+<tr>
+<td>no other numbers</td>
+<td><code>parser.py:27,29,40</code></td>
+<td><code>TOKEN</code> / <code>LITERAL_LIMIT</code> / <code>LITERAL</code></td>
+</tr>
+<tr>
+<td>no functions</td>
+<td><code>parser.py:27</code></td>
+<td><code>TOKEN</code></td>
+</tr>
+<tr>
+<td>exact rational arithmetic</td>
+<td><code>verifier.py:32</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td>no zero division</td>
+<td><code>verifier.py:45</code></td>
+<td><code>DIV_ZERO</code></td>
+</tr>
+<tr>
+<td>exactly one FINAL line</td>
+<td><code>parser.py:19</code></td>
+<td><code>MARKER_COUNT</code></td>
+</tr>
+<tr>
+<td>nothing after it</td>
+<td><code>parser.py:22-23</code></td>
+<td><code>FINAL_LINE</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Few-shot (<code>:10-13</code>) dùng đề 3 số</strong> (<code>[1,2,3]→7</code>, <code>[2,4,6]→1</code>) — comment <code>:9</code> nói rõ: <em>không trùng hình thức với đề ID 4 số hay OOD 5 số</em>. Nếu ví dụ 4 số thì B1 không còn là "prompt có ví dụ" nữa mà thành "prompt dạy đúng khuôn đang test" ⇒ mất ý nghĩa so sánh B0-vs-B1.</p>
+<p><strong>Bất đối xứng phải ghi nhận:</strong> prompt <em>không</em> nói trần độ dài. <code>MAX_OUTPUT/EXPR/NODE</code> và trần 6 chữ số tồn tại trong code mà model không được báo trước ⇒ câu trả lời hợp lệ nhưng dài vẫn bị loại.</p>
+<h2 id="b6-srcgeneratorpy-169-dong-e-en-tu-au-va-khong-the-bi-sua">B.6. <code>src/generator.py</code> (169 dòng) — đề đến từ đâu và không thể bị sửa</h2>
+<p>Module lớn nhất, làm hai việc: <strong>thuật toán</strong> + <strong>cơ quan cấp phát bằng chứng</strong>.</p>
+<h3 id="nhom-ham-danh-tinh-13-32">Nhóm hàm danh tính (<code>:13-32</code>)</h3>
+<pre><code class="language-python">canonical_key(n,t) = json.dumps([sorted(n), t], separators=(&quot;,&quot;,&quot;:&quot;))   # :13
+assert_dataset_valid(rows) -&gt; keys                                     # :22-32
+</code></pre>
+<ul>
+<li><code>sorted()</code> ⇒ <code>[2,3,7,10]</code> và <code>[10,7,3,2]</code> với cùng target là <strong>một đề</strong>. Không có chi tiết này thì chống leakage vô nghĩa.</li>
+<li><code>assert_dataset_valid</code> làm 3 việc trong 10 dòng: chặn trùng key <strong>hoặc</strong> trùng id; <strong>chạy verifier thật</strong> lên từng <code>reference_expression</code>; trả tập key để nối vào <code>exclude</code>. Được gọi ở <strong>6 điểm</strong> (<code>generator:127,137,146</code>, <code>baseline:40</code>, <code>eval:22</code>, <code>training_common:27</code>) ⇒ mọi ngách dự án tự kiểm dataset trước khi dùng.</li>
+<li><code>key_hash</code> (<code>:16</code>) <strong>được định nghĩa nhưng chưa từng được gọi</strong> — dead code, một phát hiện kiểm định. Manifest ghi sha256 theo <em>cả file</em> chứ không theo <em>từng key</em>.</li>
+</ul>
+<h3 id="nhom-ham-hinh-hoc-34-92">Nhóm hàm hình học (<code>:34-92</code>)</h3>
+<pre><code class="language-python">features(expr) -&gt; (value: Fraction, depth: int, has_fraction: bool)    # :34-45
+random_expression(numbers, rng, deep=False)                            # :57-66
+solve(numbers, target, accept=None)                                    # :68-85
+matches(expr, profile)                                                 # :87-92
+</code></pre>
+<ul>
+<li><code>depth</code>: lá = 0, node = <code>1 + max(con)</code>. 4 số: cây cân <code>(a∘b)∘(c∘d)</code> → depth 2; cây lệch <code>((a∘b)∘c)∘d</code> → depth 3.</li>
+<li><code>has_fraction</code>: <code>fa or fb or v.denominator != 1</code> — là <strong>phân số trung gian</strong>, không phải kết quả cuối. Đây là định nghĩa độ khó của cả project, nằm trong một dòng.</li>
+<li><code>random_expression</code>: <code>mid = len-1 if deep else len//2</code> (<code>:62</code>) — một biến <code>deep</code> sinh ra hai họ hình dạng.</li>
+<li><code>solve</code>: vét cạn mọi cặp × 6 phép. Comment <code>:69</code> giải thích <strong>không memo theo giá trị</strong>, vì memo gộp các nhánh cùng giá trị nhưng khác hình dạng mà <code>accept</code> cần. Chọn chậm-đúng thay vì nhanh-sai.</li>
+<li><code>matches</code>: <strong>toàn bộ OOD là 4 dòng điều kiện trên (depth, frac)</strong> — OOD khác nhau ở <em>cấu trúc cây đáp án</em>, không ở "khó hơn".</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Profile</th>
+<th>Số</th>
+<th>Khoảng</th>
+<th>Điều kiện reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td>4</td>
+<td>1..10</td>
+<td><code>depth==2</code>, không phân số</td>
+</tr>
+<tr>
+<td><code>ood-range</code></td>
+<td>4</td>
+<td><strong>11..20</strong></td>
+<td>như id</td>
+</tr>
+<tr>
+<td><code>ood-arity</code></td>
+<td><strong>5</strong></td>
+<td>1..10</td>
+<td><code>depth==3</code></td>
+</tr>
+<tr>
+<td><code>ood-fraction</code></td>
+<td>4</td>
+<td>1..10</td>
+<td><code>depth==2</code> <strong>và có phân số</strong></td>
+</tr>
+<tr>
+<td><code>ood-depth</code></td>
+<td>4</td>
+<td>1..10</td>
+<td><code>depth==3</code></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Điểm yếu phương pháp đã tự phát hiện:</strong> <code>ood-arity</code> đổi <strong>hai biến cùng lúc</strong> — <code>arity=5</code> (<code>:102</code>) <strong>và</strong> <code>depth==3</code> (<code>:89</code>) ⇒ chưa tách được "5 số khó" hay "cây sâu 3 khó". Hướng gỡ: <code>data-v3</code> profile 5 số + depth 2. Kết luận E: model gãy thật ở <strong>arity</strong> (<code>valid 0/60</code>, Fisher p = 7.3e-29), còn <strong>range</strong> không khác ID (p = 0.31).</p>
+</blockquote>
+<h3 id="day-chuyen-san-xuat-94-159">Dây chuyền sản xuất (<code>:94-159</code>)</h3>
+<p><code>generate()</code> (<code>:94-128</code>): whitelist profile/method → chặn <code>solver</code> cho <code>ood-arity</code> (<code>:98</code>) → một <code>random.Random(seed)</code> duy nhất → <code>seen = set(exclude)</code> → trần <code>count*2000</code>_attempt → lọc nguyên &amp; 1≤value≤200 → lọc <code>matches</code> → lọc trùng key → thiếu là <code>RuntimeError</code>, không im lặng sinh ít hơn.</p>
+<p><code>build()</code> (<code>:130-159</code>) — mỗi dòng là một kiểm soát:</p>
+<table>
+<thead>
+<tr>
+<th>Dòng</th>
+<th>Hành vi</th>
+<th>Ý nghĩa kiểm toán</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>:132</code></td>
+<td><code>id</code> bắt <code>count ≥ 20</code></td>
+<td>validation/test không được rỗng</td>
+</tr>
+<tr>
+<td><code>:134</code></td>
+<td>OOD bắt truyền <code>--exclude</code></td>
+<td>không thể tạo OOD mà không loại đề ID</td>
+</tr>
+<tr>
+<td><code>:137</code></td>
+<td>file exclude được verify lại</td>
+<td>không trỏ vào dataset hỏng rồi bảo "đã loại"</td>
+</tr>
+<tr>
+<td><code>:140</code></td>
+<td>shuffle bằng <code>Random(seed+1)</code></td>
+<td>seed xáo ≠ seed sinh đề ⇒ "96 dòng đầu" xác định (dùng cho control)</td>
+</tr>
+<tr>
+<td><code>:141</code></td>
+<td><code>int(count*.8)</code>, <code>int(count*.9)</code></td>
+<td>split 80/10/10, làm tròn xuống, luôn xác định</td>
+</tr>
+<tr>
+<td><code>:145</code></td>
+<td><code>id=f"{split}-{i:06d}"</code></td>
+<td><strong>id mã hóa split</strong> — <code>grpo/train.py:74</code> và <code>eval.py:33</code> dựa vào đây</td>
+</tr>
+<tr>
+<td><code>:146</code></td>
+<td>assert <strong>gộp cả 3 nhóm</strong></td>
+<td>train/validation/test độc lập với nhau, không chỉ từng cái</td>
+</tr>
+<tr>
+<td><code>:152</code></td>
+<td><code>excluded_hashes</code></td>
+<td>bằng chứng "loại đúng phiên bản file"</td>
+</tr>
+<tr>
+<td><code>:153</code></td>
+<td>sha256 + số dòng từng file</td>
+<td>dataset tự đối chiếu được</td>
+</tr>
+<tr>
+<td><code>:155</code></td>
+<td><code>FileExistsError</code></td>
+<td><strong>không sửa được dataset đã đóng băng</strong></td>
+</tr>
+<tr>
+<td><code>:158</code></td>
+<td><code>newline="\n"</code></td>
+<td>ghép <code>.gitattributes *.jsonl -text</code>; nếu <code>core.autocrlf=true</code> đổi byte thì <strong>mọi sha256 ở trên vỡ</strong></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Rủi ro cố hữu đã đo:</strong> 4 số lấy từ 1..10 chỉ có <code>C(13,4) = 715</code> bộ. <code>data-v2</code> đã dùng <strong>296 (41%)</strong> ⇒ <code>v2/train</code> trùng 1 đề với <code>v1/test-id</code>, <code>v2/validation</code> trùng 2 đề <code>v1/train</code>. Khái niệm "test giữ riêng" <strong>cạn dần theo mỗi thế hệ dữ liệu</strong> — phải khai báo trong dataset card, không được giả vờ các thế hệ độc lập.</p>
+</blockquote>
+<h2 id="b7-srcbaselinepy-91-dong-sinh-mau-cham-ghi-log-ma-eval-kiem-lai-uoc">B.7. <code>src/baseline.py</code> (91 dòng) — sinh mẫu + chấm + ghi log mà <code>eval</code> kiểm lại được</h2>
+<h3 id="select-11-21-11-dong-chua-ca-b2-va-b3"><code>select()</code> (<code>:11-21</code>) — 11 dòng chứa cả B2 và B3</h3>
+<pre><code class="language-python">valid = [r for r in pool if r[&quot;verifier&quot;][&quot;valid&quot;]]
+if method == &quot;B3&quot;:
+    correct = [r for r in valid if r[&quot;verifier&quot;][&quot;target_ok&quot;]]
+    return (correct or valid or pool)[0]                     # :15
+if method != &quot;B2&quot;: raise ValueError(method)
+if not valid: return pool[0]
+counts = Counter(r[&quot;verifier&quot;][&quot;value&quot;] for r in valid)      # :18
+best = max(counts.values())
+return next(r for r in valid if counts[r[&quot;verifier&quot;][&quot;value&quot;]] == best)   # :21
+</code></pre>
+<ol>
+<li><strong><code>(correct or valid or pool)[0]</code> là bậc thang ưu tiên, KHÔNG phải oracle.</strong> B3 không quét tìm cái đúng; nó lấy bản ghi <em>đầu tiên</em> trong hạng cao nhất khả dụng. Pool không có nghiệm đúng ⇒ B3 chọn bản ghi hợp lệ đầu tiên (sai nhưng đúng khuôn). Vậy B3 là trần <strong>đo được</strong>, không phải trần lý thuyết. Test <code>test_vote_not_oracle</code> dựng pool đa số sai để chứng minh B2 chọn sai còn B3 chọn đúng.</li>
+<li><strong>B2 bỏ phiếu theo <code>value</code>, không theo biểu thức.</strong> Hai biểu thức khác nhau cùng ra 47 là <strong>một phiếu</strong> — định nghĩa đúng của self-consistency.</li>
+<li><strong>B2 chỉ bỏ phiếu trong <code>valid</code></strong> ⇒ pool toàn sai khuôn thì B2 = <code>pool[0]</code>.</li>
+</ol>
+<p>Số thật: <strong>B2 &lt; B3 lặp có hệ thống</strong> (0.050 vs 0.100; pilot 0.000 vs 0.083). Giải thích: model đã fine-tune theo một khuôn tham chiếu thì phương án <em>sai cùng một lỗi hệ thống</em> chiếm đa số ⇒ majority vote <strong>phóng đại thiên kiến</strong>, chỉ kiểm chứng còn giá trị.</p>
+<h3 id="main-23-90-cong-truoc-roi-moi-cham-torch"><code>main()</code> (<code>:23-90</code>) — cổng trước, rồi mới chạm torch</h3>
+<pre><code>:34  n ≥ 1, max_new_tokens ≥ 1
+:35  revision đúng 40 ký tự hex — &quot;Pin exact model commit, not main&quot;
+:37  đường dẫn output PHẢI mới (gồm .manifest.json và .B2/.B3.selected.jsonl)
+:40  đọc dataset + assert_dataset_valid
+:41  import torch/transformers/peft   ← SAU mọi validate
+</code></pre>
+<p>Thứ tự đó là chủ ý: <code>baseline.py</code> <strong>import được mà không cần torch</strong>, nên <code>tests/test_pipeline.py</code> import <code>select</code> an toàn trên máy CPU.</p>
+<pre><code>:44-45  cpu→fp32; cuda→bf16 nếu GPU hỗ trợ, ngược lại fp16
+:46-47  tokenizer, pad_token = eos_token
+:48-49  model; NẾU --adapter: model = PeftModel.from_pretrained(model, adapter)   ← ranh giới B0 ↔ B4/B5
+:52-55  manifest: vars(args) + device + dtype + verifier_version + dataset_sha256
+        + timing: &quot;generate wall-time with GPU synchronization; excludes loading/tokenization&quot;
+:58     out.open(&quot;x&quot;) — exclusive create, cổng thứ hai
+:60     apply_chat_template(build_prompt(row,style), add_generation_prompt=True)  ← y hệt lúc train
+:64     seed = a.seed + idx*a.n + j                       ← chạy lại = từng ký tự giống hệt
+:66     sampled = a.sample or a.n &gt; 1                     ← CÔNG TẮC ĐỊNH ĐOẠT KẾT LUẬN
+:69-72  synchronize trước-sau, time.perf_counter()
+:73-74  cắt đúng phần sinh, decode skip_special_tokens=True
+:79     method tự suy B0/B1/POOL — không khai gian bằng tay được
+:81     f.write(...); f.flush() từng dòng                 ← crash-safe
+</code></pre>
+<p><code>:66</code> đáng chú ý nhất: N=1 không kèm <code>--sample</code> là <strong>greedy</strong>. Cùng adapter SFT-ckpt80: greedy 1 mẫu = <strong>0.175</strong>, sampling temp 0.8 × N=4 = <strong>0.100</strong>. Sampling <em>phá</em> mode mà SFT dồn xác suất vào ⇒ mọi so sánh phải cùng chế độ giải mã. Protocol đã khóa: <strong>greedy 1 mẫu làm số chính</strong> (đúng hơn và rẻ hơn 3.4×).</p>
+<p><code>:81</code> flush từng dòng ⇒ run chết giữa chừng vẫn còn dữ liệu, và <code>eval.py:38</code> sẽ <strong>từ chối</strong> file thiếu đề thay vì âm thầm tính trên phần có.</p>
+<p>Đoạn chọn (<code>:82-90</code>): bản ghi selected có <code>sample_index=0</code>, giữ <code>chosen_sample_index</code>, <code>selection_budget=N</code>, và <strong><code>tokens</code>/<code>seconds</code> = tổng cả pool</strong> ⇒ chi phí B3 là chi phí N mẫu, không được đặt cạnh run 1 mẫu.</p>
+<h2 id="b8-srcevalpy-81-dong-uoc-luong-ci-va-tu-choi-du-lieu-ban">B.8. <code>src/eval.py</code> (81 dòng) — ước lượng, CI, và từ chối dữ liệu bẩn</h2>
+<pre><code class="language-python">def pass_k(n,c,k):                                    # :10-12
+    return 1.0 if n-c &lt; k else 1.0 - comb(n-c,k)/comb(n,k)
+def bootstrap(values, seed=42, repeats=2000):         # :14-17  rút lại CỠ MẪU = số đề
+</code></pre>
+<ul>
+<li><strong>pass@k dùng estimator không chệch</strong>, không phải <code>c/n</code>. Test tự tay: n=4, c=1, k=2 → <code>1 − C(3,2)/C(4,2) = 0.5</code>.</li>
+<li><strong>CI bootstrap theo đơn vị đề.</strong> <code>:64</code> ghi thẳng vào JSON: <code>bootstrap_unit="problem ID; uncertainty across problems, not training seeds"</code>. Đây là chỗ đọc sai nhiều nhất: CI [0, 0.25] <strong>không</strong> nghĩa là "phương pháp bấp bênh", mà là "40 đề quá nhỏ". Pilot 12 đề trả giá đúng chỗ này — bốn cấu hình cùng "1/12 đề đúng" nhưng là <strong>4 đề khác nhau</strong>, nên mọi chênh 0.083 vs 0.000 đều là nhiễu.</li>
+</ul>
+<p><strong>Mười hai cổng từ chối trước khi tính bất kỳ số nào:</strong></p>
+<pre><code>:20  expected_n/selection_budget dương, đúng kiểu
+:22  assert_dataset_valid(dataset)          ← kiểm dataset NGAY LÚC ĐO
+:24  log/dataset rỗng
+:25  không được lẫn method/config/split trong một log
+:30  problem_id phải có trong dataset; sample_index phải là int ≥ 0
+:32  trùng (problem_id, sample_index)
+:33  split trong log phải khớp dataset      ← chặn &quot;dùng log test chấm như validation&quot;
+:36  verify LẠI output — lệch r[&quot;verifier&quot;] → &quot;Stale or inconsistent verifier result&quot;
+:37  tokens ≥ 0, seconds ≥ 0                ← ⚠ chỉ chặn số ÂM
+:38  thiếu problem ID
+:40  mọi đề phải có cùng số mẫu, và khớp expected_n &quot;Locked inference plan&quot;
+:44  sample_index phải liên tục {0..n-1}
+:47  selection_budget đồng nhất và khớp kế hoạch đã khóa
+:49  log selected phải 1 bản ghi/đề, method ∈ {B2,B3}
+</code></pre>
+<p><strong>:36 là cửa làm log thành tự-kiểm-chứng</strong> — nhưng <em>chỉ</em> với trường suy ra được từ <code>output</code>. <code>tokens</code> và <code>seconds</code> thì không: cửa <code>:37</code> chỉ chặn số âm, nên một bản ghi <code>seconds = 34359.66</code> lọt qua và kéo <code>mean_seconds_per_problem</code> thành 868.88 (median thật 1.25) vì <strong>máy ngủ qua đêm</strong> và <code>time.perf_counter()</code> trên Windows vẫn đếm khi suspend. <strong>Không sửa log thô</strong> — <code>eval.py</code> không verify <code>seconds</code> nên sửa xong không ai phát hiện, đó là gian lận theo định nghĩa. Cách đúng: đổi estimator sang median/trimmed + dùng replicate sạch (seed 1234: 3.56 s/đề) + ghi chú vào card.</p>
+<p><strong>Invariant tự phá để kiểm tra pipeline:</strong> <code>selected_success_rate</code> của B3 <strong>bắt buộc bằng</strong> <code>pass@N</code> của cùng pool. Đã khớp 3 lần (SFT-v2 pool4: cả hai 0.100). Lệch ⇒ parser hoặc selection có bug.</p>
+<p><code>main()</code> (<code>:71-81</code>): <code>--expected-n</code> <strong>không có default</strong> ⇒ buộc người đo khai báo kế hoạch đã khóa; <code>out.exists()</code> → <code>FileExistsError</code> ⇒ metrics không ghi đè được.</p>
+<h2 id="b9-srctraining_commonpy-71-dong-cong-chung-cho-moi-lan-train">B.9. <code>src/training_common.py</code> (71 dòng) — cổng chung cho mọi lần train</h2>
+<pre><code class="language-python">EXPECTED = {torch 2.6.0, transformers 4.49.0, trl 0.15.2, peft 0.14.0, datasets 3.3.2, accelerate 1.4.0}
+</code></pre>
+<p><code>prepare()</code> (<code>:14-48</code>) làm 8 việc theo thứ tự:</p>
+<pre><code>:17  importlib.metadata.version(p).split(&quot;+&quot;)[0] == mong muốn   ← ⚠ BLIND SPOT
+:21  torch.cuda.is_available()
+:22  revision khớp [0-9a-f]{40}
+:24  output_dir đã tồn tại → FileExistsError &quot;never overwrite a run&quot;
+:27  assert_dataset_valid(train+val)   ← Gộp, nên trùng cross-split bị bắt
+:29  mọi dòng train split==&quot;train&quot;, val==&quot;validation&quot;   ← chặn nạp test vào trainer
+:32  precision ∈ {bf16,fp16,fp32}, bf16 phải được GPU hỗ trợ
+:42  ghi manifest.json TRƯỚC khi train (kèm data_hashes + checkpoint_rule)
+</code></pre>
+<p><strong><code>split("+")[0]</code> ở <code>:18</code> là blind spot đáng giá nhất của module.</strong> <code>version("torch")</code> trả <code>"2.6.0+cpu"</code> → cắt thành <code>"2.6.0"</code> → <strong>đỗ kiểm tra pin dù đang là bản CPU</strong>. Lý do cắt là chính đáng (không muốn pin nhãn local), hậu quả là cổng phiên bản mù với đúng kiểu hỏng phổ biến nhất trên Windows. Người duy nhất bắt được là <code>:21</code>. Kèm theo: <code>pip install torch==2.6.0</code> <em>không</em> nâng lên bản CUDA vì PEP 440 cho <code>2.6.0+cpu</code> thỏa ràng buộc — phải dùng <code>--index-url .../whl/cu124</code>.</p>
+<p><strong><code>checkpoint_rule</code> (<code>:45</code>)</strong> ghi nguyên văn vào manifest: <em>"evaluate saved checkpoints on validation externally; final-adapter is NOT automatically best"</em>. Đã được chứng minh bằng số: control 96 đề vs 320 đề có <code>eval_loss</code> 0.4007 vs 0.3964 (lệch <strong>0.004</strong>) trong khi số đề giải được 3 vs 7 (lệch <strong>2.3 lần</strong>). Pilot SFT-epoch1 còn tệ hơn: loss giảm đơn điệu 0.916/0.644/0.558/0.550 nên <strong>không phân biệt được</strong> checkpoint nào.</p>
+<p><code>training_args()</code> (<code>:50-61</code>) — ba giá trị <strong>cứng</strong> không đọc từ config, đều là quyết định phương pháp:</p>
+<table>
+<thead>
+<tr>
+<th>Khóa</th>
+<th>Giá trị</th>
+<th>Hàm ý</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>eval_strategy</code>/<code>save_strategy</code></td>
+<td><code>"steps"</code></td>
+<td>buộc checkpoint định kỳ</td>
+</tr>
+<tr>
+<td><code>report_to</code></td>
+<td><code>"none"</code></td>
+<td>không gửi telemetry; bằng chứng nằm lại repo</td>
+</tr>
+<tr>
+<td><code>load_best_model_at_end</code></td>
+<td><strong><code>False</code></strong></td>
+<td><strong>không để trainer tự chọn model</strong> ⇒ buộc đánh giá bên ngoài, khớp <code>checkpoint_rule</code></td>
+</tr>
+<tr>
+<td><code>gradient_checkpointing_kwargs</code></td>
+<td><code>use_reentrant=False</code></td>
+<td>yêu cầu của LoRA+PEFT</td>
+</tr>
+</tbody>
+</table>
+<p><code>save_run()</code> (<code>:63-71</code>) được gọi trong <code>finally:</code> của <strong>cả hai trainer</strong> ⇒ run bị gián đoạn vẫn ghi <code>final-adapter</code> + <code>runtime.json</code> (<code>wall_seconds</code>, <code>peak_allocated_bytes</code>, <code>peak_reserved_bytes</code>, kèm <code>warning</code>). Tốt cho giám sát, nhưng có mặt trái: <code>final-adapter</code> của run chết giữa chừng <strong>trông hệt</strong> run thành công — phân biệt bằng <code>runtime.json</code> + <code>trainer_state.json</code>.</p>
+<h2 id="b10-srcsfttrainpy-60-dong-day-khuon-chi-hoc-phan-uoc-phep-hoc">B.10. <code>src/sft/train.py</code> (60 dòng) — dạy khuôn, chỉ học phần được phép học</h2>
+<h3 id="encode_rows-25-40-trai-tim-cua-module"><code>encode_rows()</code> (<code>:25-40</code>) — trái tim của module</h3>
+<pre><code class="language-python">prefix = tok.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)      # :29
+full   = tok.apply_chat_template(messages + [{&quot;role&quot;:&quot;assistant&quot;,
+                    &quot;content&quot;:&quot;FINAL: &quot; + row[&quot;reference_expression&quot;]}],
+                    tokenize=False, add_generation_prompt=False)                             # :30-31
+if ids[:len(prefix_ids)] != prefix_ids: raise &quot;Chat token boundary mismatch&quot;                 # :34
+if len(ids) &gt; max_seq_length or len(ids) &lt;= len(prefix_ids):
+    raise &quot;Too long or empty target; do not silently truncate FINAL&quot;                         # :36-37
+labels = [-100]*len(prefix_ids) + ids[len(prefix_ids):]                                      # :39
+</code></pre>
+<ol>
+<li><strong>Mã hóa bằng <code>tokenize=False</code> rồi tự tokenize</strong> để so sánh tiền tố chính xác bằng list int.</li>
+<li><strong>Assert tiền tố (<code>:34</code>) chống "học nhầm chỗ".</strong> Template đổi chỗ một ký tự <code>\n</code> sẽ làm mặt nạ lệch ⇒ model học cả ký tự của prompt. Không có assert thì <em>không ai phát hiện</em>, chỉ thấy loss thấp bất thường rồi model dở.</li>
+<li><strong><code>-100</code> = <code>IGNORE_INDEX</code></strong> ⇒ prompt (system + few-shot + câu hỏi) không đóng góp loss. Model chỉ bị phạt trên <code>" FINAL: (10-3)*7-2"</code>. Đây chính là nghĩa của <em>completion-only SFT</em>.</li>
+<li><strong><code>:36-37</code> từ chối thay vì cắt.</strong> Cắt đuôi biểu thức tạo mẫu huấn luyện <code>FINAL: (10-3)*7</code> — tức <strong>dạy model viết biểu thức cụt</strong>, đầu độc dữ liệu.</li>
+</ol>
+<p><code>CompletionCollator</code> (<code>:12-23</code>): pad phải, <code>attention_mask</code> thêm 0, <code>labels</code> thêm <strong>-100</strong> ⇒ padding không nhận gradient.</p>
+<p><code>main()</code> (<code>:42-59</code>):</p>
+<pre><code class="language-python">tok.padding_side = &quot;right&quot;                                                    # :46
+lora = LoraConfig(task_type=CAUSAL_LM, bias=&quot;none&quot;, **c[&quot;lora&quot;])             # :47  r/alpha/target từ YAML
+args = SFTConfig(**training_args(c), max_seq_length=..., packing=False,
+                 dataset_kwargs={&quot;skip_prepare_dataset&quot;: True}, remove_unused_columns=False)
+trainer = SFTTrainer(..., peft_config=lora, data_collator=CompletionCollator(tok))
+trainer.model.print_trainable_parameters()                                    # :53
+</code></pre>
+<ul>
+<li><strong><code>padding_side="right"</code> ở SFT nhưng <code>"left"</code> ở GRPO</strong> (<code>grpo/train.py:48</code>) — không phải tùy hứng: <em>huấn luyện</em> cần pad phải để thẳng hàng với labels; <em>sinh văn bản</em> cần pad trái để token cuối của prompt sát vị trí sinh. Đổi lộn là mất mẫu vô ích mà không báo lỗi rõ.</li>
+<li>SFT <strong>truyền <code>peft_config</code></strong> (tạo adapter mới); GRPO <strong>không truyền</strong> (nạp adapter đã có). Khác biệt cố ý.</li>
+<li><code>print_trainable_parameters()</code> in ra 540,672 / 0.109% — bằng chứng LoRA thật sự bật, không phải full-finetune ngầm.</li>
+</ul>
+<p><strong>Số của module này:</strong> 80 bước/320 đề → <code>valid 0.975</code>, <code>pfail 0.000</code>, <code>pass@1 0.175 [0.075, 0.300]</code>. Control 96 đề/cũng 80 bước → <code>valid 0.975</code> <strong>bằng nhau chính xác</strong> dù data chênh 3.3× ⇒ <strong>định dạng mua bằng số bước, độ chính xác mua bằng dữ liệu.</strong></p>
+<p><strong>Hệ quả không ai dự đoán trước:</strong> SFT nhốt model vào <strong>đúng hình cây depth-2</strong> của reference (<code>generator.py:92</code>) ⇒ không sinh được dạng left-deep <code>(3*5*7)/1</code> mà model gốc tình cờ giải được. Lưu ý đây <strong>không phải</strong> mất đa dạng hình thức: số biểu thức khác nhau trung bình/4 mẫu của SFT là <strong>4.00</strong>, cao hơn base (3.83).</p>
+<h2 id="b11-srcgrpotrainpy-99-dong-khuech-ai-cai-model-a-tinh-co-lam-uoc">B.11. <code>src/grpo/train.py</code> (99 dòng) — khuếch đại cái model đã tình cờ làm được</h2>
+<pre><code>với mỗi batch:
+ 1. sinh G=4 completion cho CÙNG một đề (temperature 0.8, tự model, không có đáp án mẫu)
+ 2. verify từng completion → reward 0/1 (binary)
+ 3. advantage = (r − mean(r trong nhóm)) / std(r trong nhóm)   ← không value-critic, nên 4 GB chứa nổi
+ 4. gradient chỉ đẩy mẫu có advantage &gt; 0
+</code></pre>
+<p><strong>Sáu cổng trước khi chạm GPU (<code>:37-46</code>):</strong> <code>WORLD_SIZE == 1</code>; <code>G ≥ 2</code> và batch chia hết cho G (<code>:40</code> — đây là điều kiện <strong>bản chất thuật toán</strong>, vì nhóm bị cắt ngang two batches thì advantage tính trên nhóm giả); <code>reward_mode</code> whitelist; <code>use_vllm</code> bắt buộc <code>False</code>; <strong><code>adapter_config.base_model_name_or_path == c["model"]</code></strong> (<code>:45</code>) chặn nối chuỗi adapter may trên base khác.</p>
+<pre><code class="language-python">tok.padding_side = &quot;left&quot;                                                     # :48
+model = PeftModel.from_pretrained(model, c[&quot;sft_adapter&quot;], is_trainable=True) # :49
+# KHÔNG truyền peft_config: adapter đã tồn tại.
+# Reference KL của TRL 0.15.2 = model gốc khi TẮT ADAPTER, không phải snapshot SFT.   # :51-52
+</code></pre>
+<p><code>:51-52</code> là ghi chú phương pháp quan trọng nhất file và <strong>bắt buộc phải chép vào experiment card</strong>: KL ở đây <strong>kéo về Qwen gốc</strong>, không kéo về điểm khởi đầu SFT. Đọc đường <code>kl</code> (0.46 → 1.10 ở pilot) phải theo nghĩa đó.</p>
+<p><code>AuditedGRPOTrainer</code> (<code>:15-25</code>) subclass chỉ để ghi <code>step-events.jsonl</code> — đếm <em>optimization batch thật</em>, khử trùng lặp bằng <code>_guide_diag_step</code> (vì gradient accumulation gọi <code>compute_loss</code> nhiều lần/step) và lọc forward lúc eval bằng <code>model.training</code>.</p>
+<p><code>completion_text</code> (<code>:27-32</code>) — 5 dòng chống im lặng: TRL đổi schema completion giữa các phiên bản (<code>str</code> ↔ <code>list[dict]</code>); nếu hàm mặc định trả <code>""</code> thì verifier cho <code>TOKEN</code> → reward toàn 0 → <strong>GRPO học trong im lặng với thưởng bằng 0</strong> và đường cong "phẳng" trông như bài toán khó. Ở đây nó <strong>nổ</strong>: <code>"Unexpected completion schema; inspect pinned TRL"</code>.</p>
+<p><code>countdown_reward</code> (<code>:63-87</code>) — ba lớp kiểm tra tính đúng nhóm, rồi ghi hai file bằng chứng:</p>
+<pre><code class="language-python">if not len(completions)==len(numbers)==len(target)==len(problem_id): raise &quot;columns not aligned&quot;  # :65
+if len(rewards) % g: raise &quot;Incomplete reward groups&quot;                                              # :70
+if len(set(problem_id[i:i+g])) != 1: raise &quot;Unexpected group ordering&quot;                             # :72
+phase = &quot;train&quot; if all(x.startswith(&quot;train-&quot;) for x in problem_id) else &quot;validation&quot;               # :74
+</code></pre>
+<p><code>:72</code> là cửa <strong>đáng giá nhất của cả file</strong>: GRPO chỉ hợp lệ nếu mỗi nhóm G bản ghi là <strong>cùng một đề</strong>. TRL đổi cách xếp batch thì advantage sẽ so reward của hai đề khác nhau — model học tín hiệu vô nghĩa mà số liệu vẫn "đẹp". Nó nổ thay vì học dở. <code>:74</code> phụ thuộc vào <code>id</code> có mã hóa split (<code>generator.py:145</code>).</p>
+<p>Bảng chẩn đoán từ <code>reward-diagnostics.jsonl</code> — dùng để đọc <strong>mọi</strong> run GRPO:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Nghĩa</th>
+<th>Ngưỡng lành</th>
+<th>Số thật</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>solve_rate</code></td>
+<td>xác suất sinh ra đáp án đúng</td>
+<td>≥ ~0.2</td>
+<td><strong>~0.025–0.06</strong></td>
+</tr>
+<tr>
+<td><code>group_variance_rate</code></td>
+<td><strong>tỉ lệ nhóm còn gradient</strong></td>
+<td>≥ ~0.5</td>
+<td><strong>0.175 (80b) / 0.20–0.24 (240b)</strong></td>
+</tr>
+<tr>
+<td><code>reward_mean</code></td>
+<td>trung bình thưởng</td>
+<td>binary: <strong>bằng đúng <code>solve_rate</code></strong></td>
+<td>0.050; 0.0656/0.0563/0.0656</td>
+</tr>
+<tr>
+<td><code>valid_rate</code></td>
+<td>định dạng</td>
+<td>SFT lo phần này</td>
+<td>0.91–0.93</td>
+</tr>
+<tr>
+<td><code>entropy</code></td>
+<td><code>None</code> + <code>"not instrumented; do not substitute KL"</code></td>
+<td>—</td>
+<td>bị khóa có chủ đích</td>
+</tr>
+</tbody>
+</table>
+<p>Hai file <code>reward-diagnostics.jsonl</code> và <code>reward-outputs.jsonl</code> (completion thô từng mẫu + verifier + reward, mở <code>"a"</code>) là lý do <strong>kiểm định lại được kết luận mà không train lại</strong> — chính nhờ nó mà phát hiện "3 adapter cho cùng bảng metrics" không phải bug: <code>sha256sum adapter_model.safetensors</code> khác nhau (<code>d96a159b…</code>, <code>6671f94e…</code>, <code>edbb5265…</code>), output thô chỉ trùng 27–35/40 đề, và <strong>tập đề</strong> giải được khác nhau (<code>{…,31}</code> vs <code>{4,…,35}</code>) ⇒ mỗi lần RL chỉ <strong>trao đổi đúng 1 đề</strong>. Aggregate metric trùng là <strong>trùng hợp bộ đếm</strong>.</p>
+<p><code>:98</code> in lời nhắc cuối: generation lúc eval <em>bên trong</em> trainer <strong>không phải</strong> protocol đã khóa (nó dùng temperature của config GRPO) ⇒ muốn có pass@1 chính thức phải chạy lại <code>baseline.py --adapter</code>.</p>
+<h2 id="b12-tests-115-dong-45-test-026-s-cpu-thuan">B.12. <code>tests/</code> (115 dòng, 45 test, 0.26 s, CPU thuần)</h2>
+<p><code>test_verifier.py</code> = <strong>27 test</strong> (25 case tham số + 2). Mỗi case chốt <strong>4 số cùng lúc</strong>: <code>valid</code>, <code>target_ok</code>, <code>error_code</code>, <code>score()</code> hai chế độ. Các case biên đáng học:</p>
+<table>
+<thead>
+<tr>
+<th>Input</th>
+<th>Kết quả</th>
+<th>Dạy gì</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>"FINAL: " + "1"*9000</code></td>
+<td><code>OUTPUT_LIMIT</code></td>
+<td><strong>thứ tự cổng</strong>: trần độ dài văn bản thắng trần chữ số</td>
+</tr>
+<tr>
+<td><code>10//3+7+2</code></td>
+<td><code>OPERATOR</code></td>
+<td>regex cho phép <code>/</code>; AST whitelist mới chặn</td>
+</tr>
+<tr>
+<td><code>2**3+7+10</code></td>
+<td><code>OPERATOR</code></td>
+<td><code>**</code> là hai ký tự <code>*</code>, vượt được regex</td>
+</tr>
+<tr>
+<td><code>sum([2,3,7,10])</code></td>
+<td><code>TOKEN</code></td>
+<td>alphabet chặn trước AST ⇒ <code>__import__</code> cũng vậy</td>
+</tr>
+<tr>
+<td><code>1e1</code>, <code>0xA</code>, <code>10.0</code>, <code>True</code></td>
+<td><code>TOKEN</code> ×4</td>
+<td>và <code>True</code> chứng minh <code>type(x) is int</code></td>
+</tr>
+<tr>
+<td><code>(10−3)*7-2</code></td>
+<td><code>TOKEN</code></td>
+<td>dấu trừ Unicode U+2212 — attack thật của model</td>
+</tr>
+<tr>
+<td><code>1000000+...</code></td>
+<td><code>LITERAL_LIMIT</code></td>
+<td>7 chữ số vs trần 6</td>
+</tr>
+<tr>
+<td><code>2+3+7+10\nFINAL: 47</code></td>
+<td><code>MARKER_COUNT</code></td>
+<td>hai marker</td>
+</tr>
+<tr>
+<td><code>10+3+7+2\nThanks</code></td>
+<td><code>FINAL_LINE</code></td>
+<td>có chữ sau marker</td>
+</tr>
+<tr>
+<td><code>" reasoning\nFINAL: \t(10-3)*7-2 \n"</code></td>
+<td><strong>đúng</strong></td>
+<td>CoT được phép, whitespace được strip</td>
+</tr>
+<tr>
+<td><code>(6/3)/(2/4)</code></td>
+<td>đúng</td>
+<td><code>Fraction</code> giữ độ chính xác</td>
+</tr>
+<tr>
+<td><code>(10-3)*7-2+0</code></td>
+<td><code>NUMBERS</code></td>
+<td>mánh "thêm 0" bị chặn</td>
+</tr>
+</tbody>
+</table>
+<p><code>test_pipeline.py</code> = <strong>18 test</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>Test</th>
+<th>Nội dung</th>
+<th>Vì sao là kiểm định chứ không phải smoke</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>test_generator[5 profile]</code></td>
+<td><code>rows == generate(...)</code> cùng seed</td>
+<td><strong>tất định</strong> — chạy lại ra y hệt, dataset không phải ăn may</td>
+</tr>
+<tr>
+<td><code>test_split_freeze</code></td>
+<td>build → 3 file, <code>FileExistsError</code> khi build lại, OOD disjoint với ID</td>
+<td>đóng băng + chống leakage, cả hai chiều</td>
+</tr>
+<tr>
+<td><code>test_duplicate</code></td>
+<td><code>assert_dataset_valid(rows+rows)</code> raise; key bất biến theo thứ tự</td>
+<td>trùng đề theo nghĩa hình thức</td>
+</tr>
+<tr>
+<td><code>test_metric</code></td>
+<td><code>pass@1==.25</code>, <code>pass@2==.5</code>, <code>pass_k(4,0,4)==0</code></td>
+<td>estimator đối chiếu tay</td>
+</tr>
+<tr>
+<td><code>test_vote_not_oracle</code></td>
+<td>B2 chọn <code>value=="22"</code> (sai), B3 <code>target_ok</code></td>
+<td><strong>B3 không phải oracle</strong></td>
+</tr>
+<tr>
+<td><code>test_bad_log[duplicate\|missing\|mixed\|stale\|k\|gap]</code></td>
+<td>6 loại log hỏng → <code>ValueError</code> ×6</td>
+<td>cửa từ chối của <code>eval</code> có người canh</td>
+</tr>
+<tr>
+<td><code>test_uniform_truncation_rejected</code></td>
+<td><code>evaluate(logs[:1], data, expected_n=4)</code> raise</td>
+<td><strong>cắt log không được âm thầm thành điểm thấp</strong></td>
+</tr>
+<tr>
+<td><code>test_selected_budget</code></td>
+<td>log selected → <code>selected_success_rate</code>, không có <code>pass_at_1</code>; budget lệch → raise</td>
+<td>hai nhánh metric tách biệt + khớp ngân sách khóa</td>
+</tr>
+</tbody>
+</table>
+<p><code>test_bad_log[stale]</code> chính là đơn vị canh cho <code>eval.py:36</code>. <strong>Không có test nào canh <code>seconds</code></strong> — đó không phải oversight nhỏ, đó là lý do toàn bộ chỉ tiêu chi phí của một run bị rác mà code không phát hiện được.</p>
+<h2 id="b13-unpackpy-16-dong-countdown-code-bundlejson">B.13. <code>unpack.py</code> (16 dòng) + <code>countdown-code-bundle.json</code></h2>
+<pre><code class="language-python">path = (root / name).resolve()
+if root not in path.parents or path.exists(): raise ValueError(&quot;Unsafe or existing path&quot;)
+if not isinstance(content, str): raise TypeError(name)
+# validate TẤT CẢ trước (vòng 1), rồi mới ghi (vòng 2)
+</code></pre>
+<p>Bốn chuyện, và là bản thu nhỏ của cả project: chặn path traversal; <strong>không ghi đè file có sẵn</strong> (cùng cơ chế với <code>generator.py:155</code>, <code>baseline.py:39</code>, <code>eval.py:77</code>); hai vòng lặp để không để lại nửa cây thư mục; kiểm kiểu nội dung.</p>
+<p><strong>Bối cảnh cần biết:</strong> mã nguồn thật <strong>không nằm trong repo GitHub của tài liệu</strong>. Repo docs của thầy có 51 file <code>.md</code> và <strong>0 file <code>.py</code></strong>; 19 file Python nằm trong <code>&lt;script type="application/json" id="code-bundle"&gt;</code> của trang lab, và <code>countdown-code-bundle.json</code> là bản trích ra. Vì vậy <code>git log</code> của repo <strong>không</strong> cho lịch sử code — chỉ cho lịch sử dựng thí nghiệm.</p>
+<hr />
+<h1 id="phan-c-bang-tra-nhanh">PHẦN C — BẢNG TRA NHANH</h1>
+<h2 id="c1-moi-module-khong-bao-gio-uoc-lam-gi">C.1. Mỗi module "không bao giờ được làm gì"</h2>
+<table>
+<thead>
+<tr>
+<th>Module</th>
+<th>Bất biến</th>
+<th>Chỗ enforce</th>
+<th>Nếu vỡ</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>parser</td>
+<td>không eval, không gọi hàm</td>
+<td>whitelist alphabet + AST</td>
+<td>code tùy ý chạy ⇒ reward giả</td>
+</tr>
+<tr>
+<td>verifier</td>
+<td><code>valid</code> ≠ <code>target_ok</code></td>
+<td>dict tách trục</td>
+<td>không đo được reward hacking</td>
+</tr>
+<tr>
+<td>reward</td>
+<td>chỉ đọc dict verifier</td>
+<td>hàm thuần + 25 test</td>
+<td>thưởng không kiểm chứng được</td>
+</tr>
+<tr>
+<td>prompts</td>
+<td>mọi mệnh đề có cổng code</td>
+<td>bảng A.5</td>
+<td>model trừ điểm oan / ăn điểm lậu</td>
+</tr>
+<tr>
+<td>generator</td>
+<td>đề đã đóng băng không sửa được</td>
+<td><code>FileExistsError</code> + sha256 + canonical key</td>
+<td>leakage không phát hiện được</td>
+</tr>
+<tr>
+<td>baseline</td>
+<td>model phải pin SHA; log mới; flush từng dòng</td>
+<td><code>:35</code> <code>:39</code> <code>:81</code></td>
+<td>so sánh hai phiên bản model với nhau</td>
+</tr>
+<tr>
+<td>eval</td>
+<td>log tự kiểm + kế hoạch đã khóa</td>
+<td><code>:36</code> <code>:42</code> <code>:47</code></td>
+<td>số đo tính từ dữ liệu hỏng/cắt/xén</td>
+</tr>
+<tr>
+<td>training_common</td>
+<td>không nạp test; không tự chọn model</td>
+<td><code>:29</code>; <code>load_best_model_at_end=False</code></td>
+<td>chọn model đã nhìn thấy đáp án</td>
+</tr>
+<tr>
+<td>sft</td>
+<td>chỉ học phần assistant; không cắt FINAL</td>
+<td><code>-100</code> mask; <code>:34</code>; <code>:36</code></td>
+<td>học cả prompt / học biểu thức cụt</td>
+</tr>
+<tr>
+<td>grpo</td>
+<td>nhóm G phải cùng một đề; schema phải quen</td>
+<td><code>:70</code> <code>:72</code> <code>:32</code></td>
+<td>advantage vô nghĩa, thưởng 0 im lặng</td>
+</tr>
+</tbody>
+</table>
+<h2 id="c2-luong-end-to-end-6-lenh">C.2. Luồng end-to-end — 6 lệnh</h2>
+<pre><code class="language-bash">cd countdown-lab
+
+# ① LUẬT CHẤM — phải xanh trước khi tin bất cứ số nào phía sau (~0.3 s, CPU)
+.venv/Scripts/python.exe -m pytest tests -q
+
+# ② ĐỀ + SPLIT + MANIFEST (seed cố định, từ chối ghi đè)
+.venv/Scripts/python.exe -m src.generator --out data-v2 --count 400 --seed 100 \
+    --method expression --profile id
+
+# ③ MODEL GỐC = trần của inference-time scaling
+.venv/Scripts/python.exe -m src.baseline --dataset data-v2/validation.jsonl \
+    --out logs/v2-b3 --revision 7ae557604adf67be50417f59c2c2f167def9a775 \
+    --config-id v2-b3 --n 4 --style fewshot
+
+# ④ DẠY KHUÔN (B4)  ~176 s, 1.23 GB
+.venv/Scripts/python.exe -m src.sft.train --config configs/sft_lora_v2.yaml
+
+# ⑤ RLVR (B5)  ~220 s
+.venv/Scripts/python.exe -m src.grpo.train --config configs/grpo_v2_binary.yaml
+
+# ⑥ ĐO — bắt buộc khai kế hoạch đã khóa (--expected-n không có default)
+.venv/Scripts/python.exe -m src.eval --log logs/v2-b3.jsonl \
+    --dataset data-v2/validation.jsonl --expected-n 4 --selection-budget 4 \
+    --out logs/metrics-v2-b3.json
+</code></pre>
+<h2 id="c3-bon-cua-kiem-inh-tu-ong-khong-can-oc-code">C.3. Bốn cửa kiểm định tự động (không cần đọc code)</h2>
+<pre><code class="language-bash"># Dataset còn đúng sha256 như manifest? (phát hiện sửa file sau khi đóng băng)
+cd data-v2 &amp;&amp; for f in train validation test-id; do
+  a=$(sha256sum $f.jsonl | cut -d' ' -f1)
+  b=$(grep -A3 &quot;\&quot;$f.jsonl\&quot;&quot; manifest-id.json | grep sha256 | cut -d'&quot;' -f4)
+  [ &quot;$a&quot; = &quot;$b&quot; ] &amp;&amp; echo &quot;OK  $f&quot; || echo &quot;LECH $f&quot;; done; cd ..
+
+# Từng reference có thật sự qua verifier?
+.venv/Scripts/python.exe -c &quot;from src.generator import read_jsonl,assert_dataset_valid as A; \
+A(read_jsonl('data-v2/train.jsonl')+read_jsonl('data-v2/validation.jsonl')+read_jsonl('data-v2/test-id.jsonl')); print('hop le')&quot;
+
+# Invariant tự kiểm: B3 selected == pass@N của cùng pool
+.venv/Scripts/python.exe -c &quot;import json;m=json.load(open('logs/metrics-v2-b3.json'));print(m['selected_success_rate'])&quot;
+
+# Quét log nhiễm sleep TRƯỚC khi trích số chi phí
+grep -o '\&quot;seconds\&quot;: [0-9.]*' logs/&lt;run&gt;.jsonl | sort -t' ' -k2 -g | tail -3
+</code></pre>
+<h2 id="c4-ba-bai-hoc-phuong-phap-eu-mua-bang-that-bai-that">C.4. Ba bài học phương pháp (đều mua bằng thất bại thật)</h2>
+<ol>
+<li><strong>"Số liệu giống hệt" ≠ "model giống hệt."</strong> Phản ứng đúng khi ba adapter cho cùng bảng metrics là <strong>nghi pipeline</strong>, rồi phân xử bằng 3 bước: hash trọng số → output thô → <strong>tập hợp</strong> đề giải được. Aggregate trùng nhau chỉ là trùng bộ đếm.</li>
+<li><strong>Hai kết luận đã phải rút lại.</strong> (a) "SFT giết đa dạng output" — bác bằng cách <em>đếm</em> số biểu thức khác nhau (SFT 4.00 &gt; base 3.83); nguyên nhân thật là khuôn depth-2. (b) "Trần B3 = 0.083" — không tái lập ở 40 đề trên cả hai seed ⇒ đó là một câu ăn may trên 12 đề. <em>Kiểm định là đếm lại, không phải tin lần đo đầu.</em></li>
+<li><strong>Ba loại so sánh bị cấm:</strong> khác ngân sách mẫu, khác dataset, khác chế độ giải mã; và không kết luận khi chênh lệch nhỏ hơn CI.</li>
+</ol>
+<h2 id="c5-viec-con-lai-theo-rubric-cua-thay">C.5. Việc còn lại theo rubric của thầy</h2>
+<p>Đối chiếu <code>rl-reasoning-student-guide/05-nhiem-vu-va-ke-hoach/04-san-pham-va-tieu-chi-hoan-thanh.md</code> (đo ngày 2026-11-28): repo đã <strong>đồng bộ tuyệt đối</strong> (<code>HEAD == origin/main == 8691169</code>, 0/0, 289 file, file lớn nhất 12 KB), phần pipeline Gói C xong, còn <strong>4 mục chưa đạt</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>Rubric</th>
+<th>Thiếu gì</th>
+<th>Giá trị / chi phí</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>#5 + ô "phân tích lỗi"</td>
+<td><strong>bảng phân tích 30–50 lỗi</strong> (cổng tuần 11)</td>
+<td>không cần GPU, dữ liệu đã có sẵn trong <code>logs/</code> — <strong>khép 3 ô bằng 1 việc</strong></td>
+</tr>
+<tr>
+<td>#10 adapter</td>
+<td>chưa push — nhưng adapter chỉ <strong>2.1 MB/file</strong> ⇒ push hợp lệ</td>
+<td><code>.gitignore</code> chặn theo pattern <code>*.safetensors</code>, chưa đo lại từng trường hợp con</td>
+</tr>
+<tr>
+<td>#5 test đối kháng</td>
+<td>các họ tấn công chưa có test (schema, biên <code>seconds</code>, bỏ qua instruction)</td>
+<td>CPU, thêm file test mới</td>
+</tr>
+<tr>
+<td>ô "B4/B5"</td>
+<td>notes đặt tên theo <code>config_id</code>, không dùng danh pháp B4/B5</td>
+<td>sửa docs, 15 phút</td>
+</tr>
+<tr>
+<td>#11 demo tái lập</td>
+<td>chưa ai clone sạch rồi chạy</td>
+<td>phụ thuộc đồng nghiệp + quyền Collaborators</td>
+</tr>
+<tr>
+<td>Tuần 12 báo cáo/slide</td>
+<td>cố ý <strong>chưa làm</strong></td>
+<td>chờ thầy hướng dẫn chi tiết chủ nhật <strong>2026-11-29</strong></td>
+</tr>
+</tbody>
+</table></body></html>

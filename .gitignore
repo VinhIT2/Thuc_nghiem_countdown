@@ -10,5 +10,9 @@ __pycache__/
 countdown-lab/logs/*/checkpoint-*/
 countdown-lab/logs/*/final-adapter/
 
+# Adapter được ship tối giản ở countdown-lab/adapters/
+# (chỉ ~2.2 MB/adapter: adapter_config.json + adapter_model.safetensors, không tokenizer)
+!countdown-lab/adapters/**/*.safetensors
+
 # Repo tai lieu cua thay: tai truc tiep tu upstream, khong commit sang ten minh
 rl-reasoning-student-guide/

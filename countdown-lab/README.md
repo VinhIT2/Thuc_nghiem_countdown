@@ -91,12 +91,25 @@ nếu không `eval.py:46-47` sẽ chặn vì khai báo ngân sách không khớp
 ## Bước 4 — train
 
 ```bash
-python -m src.sft.train  --config configs/sft_lora_v2.yaml     # ~3 phut, peak 1.2 GB VRAM
-python -m src.grpo.train --config configs/grpo_v2_binary.yaml  # ~9 phut
-python -m src.grpo.train --config configs/grpo_v2_shaped.yaml  # ~9 phut, chi khac reward_mode
+python -m src.sft.train  --config configs/sft_lora_v2.yaml     # ~3 phut, peak 1.2 GB VRAM  -> B4
+python -m src.grpo.train --config configs/grpo_v2_binary.yaml  # ~9 phut                  -> B5
+python -m src.grpo.train --config configs/grpo_v2_shaped.yaml  # ~9 phut, chi khac reward_mode -> B5 (shaped)
 ```
 
-Adapter **không có trong Git** (xem `.gitignore`), nên muốn evaluate phải train trước.
+Adapter **đã có trong Git ở các checkpoint được chọn** (`adapters/sft-v2-ckpt80`,
+`adapters/grpo-v2-binary-ckpt80`, `adapters/grpo-v2-shaped-ckpt80`; xem `.gitignore` để biết
+danh sách ngoại lệ). Mỗi adapter chỉ ~2.2 MB (`adapter_config.json` +
+`adapter_model.safetensors`), không gồm tokenizer — tokenizer được nạp từ base model
+theo `--revision` trong `baseline.py`. Muốn evaluate từ adapter đã ship:
+
+```bash
+python -m src.baseline --dataset data-v2/validation.jsonl --out logs/v2-b4.jsonl \
+  --revision 7ae557604adf67be50417f59c2c2f167def9a775 --n 1 --style direct \
+  --adapter adapters/sft-v2-ckpt80 --config-id v2-b4-sft80
+```
+
+Các checkpoint khác vẫn bị ignore theo mặc định; muốn ship thêm phải thêm ngoại lệ trong
+`.gitignore`.
 Mỗi run tự tạo `logs/<experiment_id>/manifest.json` chứa hash dữ liệu, version package,
 tên GPU; `runtime.json` chứa thời gian và đỉnh VRAM.
 
@@ -135,9 +148,12 @@ Quy tắc dùng trong project này:
 | B1 few-shot, 1 mẫu | 0.425 | 0.100 | 0.025 | — | [0, 0.075] |
 | B2 vote, N=4 | 0.900 | 0.025 | — | — | [0, 0] |
 | B3 verifier, N=4 (2 seed) | ~0.90 | ~0.03 | — | **0.000** | [0, 0] |
-| SFT 1 epoch, ckpt-80, 1 mẫu | **0.975** | **0.000** | **0.175** | — | [0.075, 0.300] |
+| **B4** SFT 1 epoch, ckpt-80, 1 mẫu | **0.975** | **0.000** | **0.175** | — | [0.075, 0.300] |
+| **B5** GRPO binary, ckpt-80, 1 mẫu | **0.975** | **0.000** | **0.175** | — | [0.075, 0.300] |
+| **B5 (shaped)** GRPO shaped, ckpt-80, 1 mẫu | **0.975** | **0.000** | **0.175** | — | [0.075, 0.300] |
+| GRPO binary 240 bước (ablation) | 0.975 | 0.000 | 0.100 | — | [0.025, 0.200] |
 
-Bốn điều rút ra:
+Năm điều rút ra:
 
 1. **Format là điều kiện cần của RLVR.** Với prompt direct, 40/40 output không có dòng
    `FINAL:` hợp lệ, nên tập output hợp lệ rỗng và B2/B3 buộc phải chọn mẫu vô hiệu —
@@ -149,6 +165,9 @@ Bốn điều rút ra:
    lặp lại nhiều hơn và thắng phiếu. Chỉ reward kiểm chứng còn giá trị.
 4. **Số nhỏ trên 12 đề là nhiễu.** Con số 0.083 của pilot `data/` không tái lập trên 40 đề
    (0.000 ở cả hai seed). Đừng kết luận phương pháp từ validation 12 đề.
+5. **GRPO chưa vượt SFT trên tập này.** B5 binary/shaped đều bằng B4 về `pass@1`
+   (0.175), và GRPO 240 bước còn làm giảm xuống 0.100 — nhiều bước hơn không tự động
+   tốt hơn; shaped reward cũng không tạo ra lợi ích đo được.
 
 ## Kết quả trên test-ID và 4 trục OOD (SFT ckpt-80, greedy 1 mẫu)
 
@@ -167,7 +186,28 @@ model luôn viết đúng 4 hằng số theo khuôn `((a op b) op (c op d))` và
 
 Lưu ý: `ood-arity` đổi đồng thời 2 thuộc tính (5 số **và** depth 3 theo `generator.py:89`),
 nên "arity" chưa tách khỏi "độ sâu" — muốn tách phải thêm profile mới và tăng
-`generator_version`.
+`generator_version` (xem thêm mục *Overlap và confound* bên dưới).
+
+## Overlap và confound cần biết trước khi diễn giải
+
+1. **`ood-arity` không phải probe sạch của số lượng số.** Theo `generator.py:89`, đề 5 số
+   được sinh với `depth == 3`, trong khi các tập khác (trừ `ood-depth`) dùng `depth == 2`.
+   Khoảng cách ở `ood-arity` vì thế **confound arity và depth** — chưa thể kết luận model
+   gãy vì thiếu số hay vì cần biểu thức sâu hơn. Muốn tách phải thêm profile mới và tăng
+   `generator_version`.
+2. **Validation là cùng phân phối với train.** `data-v2/` được sinh từ một seed duy nhất
+   (100) rồi chia 80/10/10 thành train/validation/test-id. Validation không phải một bộ đề
+   độc lập, chỉ là lát cắt ID chưa thấy trong train; số liệu trên validation dùng để chọn
+   checkpoint và so sánh architecture, không dùng để tuyên bố generalization.
+3. **Không có trùng lặp đề giữa ID và OOD.** `build()` yêu cầu truyền toàn bộ file ID qua
+   `--exclude`, và `generate()` loại bỏ mọi `canonical_key` đã xuất hiện (`generator.py:117`).
+   Manifest lưu hash của file bị exclude để kiểm chứng (`generator.py:152`).
+4. **B4/B5 chia sẻ nhiều thành phần.** Cùng base model (`Qwen2.5-0.5B-Instruct`), cùng
+   tokenizer revision (`7ae55760...`), cùng định dạng prompt/chat-template, cùng LoRA
+   target (`q_proj`, `v_proj`). Khác biệt chính là objective (SFT cross-entropy vs GRPO
+   group-relative reward).
+5. **B5 binary và B5 shaped chỉ khác `reward_mode`.** Cùng config, cùng seed, cùng số bước
+   (80); shaped cho +0.1 khi output hợp lệ nhưng sai đích. Đây là ablation cố định một biến.
 
 ## Hạn chế thật của bộ số liệu này
 
